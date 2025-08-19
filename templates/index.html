@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Titanic Survival Predictor</title>
+    <style>
+      body {
+        font-family: 'Arial', sans-serif;
+        margin: 0;
+        padding: 0;
+        background-color: #f5f5f5;
+        color: #333;
+        line-height: 1.6;
+      }
+      
+      .container {
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 30px;
+        background-color: #e0e0e0;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+      
+      h1 {
+        color: #2c3e50;
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      
+      p {
+        text-align: center;
+        margin-bottom: 25px;
+        color: #555;
+      }
+      
+      .form-container {
+        background-color: #d0d0d0;
+        padding: 25px;
+        border-radius: 8px;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      
+      label {
+        display: block;
+        margin: 12px 0 5px;
+        font-weight: bold;
+        color: #444;
+      }
+      
+      input,
+      select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #bbb;
+        border-radius: 4px;
+        box-sizing: border-box;
+        background-color: #f8f8f8;
+        font-size: 16px;
+      }
+      
+      button {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        margin-top: 20px;
+        background-color: #3498db;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+      }
+      
+      button:hover {
+        background-color: #2980b9;
+      }
+      
+      .result-container {
+        margin-top: 25px;
+        padding: 20px;
+        text-align: center;
+        background-color: #e0e0e0;
+        border-radius: 4px;
+      }
+      
+      .survival-outcome {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 8px;
+      }
+      
+      .survived {
+        color: #27ae60;
+      }
+      
+      .not-survived {
+        color: #e74c3c;
+      }
+      
+      .probability {
+        font-size: 18px;
+        color: #555;
+      }
+      
+      .error {
+        color: #e74c3c;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Titanic Survival Predictor</h1>
+      <p>Enter passenger details to predict survival probability</p>
+      
+      <div class="form-container">
+        <form id="predict-form">
+          <label for="pclass">Passenger Class:</label>
+          <input type="number" id="pclass" value="3" min="1" max="3" required />
+          
+          <label for="sex">Sex:</label>
+          <select id="sex" required>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+          
+          <label for="age">Age:</label>
+          <input type="number" id="age" step="0.1" placeholder="Enter age" required />
+          
+          <label for="sibsp">Siblings/Spouses:</label>
+          <input type="number" id="sibsp" value="0" min="0" required />
+          
+          <label for="parch">Parents/Children:</label>
+          <input type="number" id="parch" value="0" min="0" required />
+          
+          <label for="fare">Fare:</label>
+          <input type="number" id="fare" step="0.01" value="0.0" min="0" required />
+          
+          <label for="embarked">Embarked:</label>
+          <select id="embarked" required>
+            <option value="">Unknown</option>
+            <option value="C">Cherbourg (C)</option>
+            <option value="Q">Queenstown (Q)</option>
+            <option value="S">Southampton (S)</option>
+          </select>
+          
+          <button type="submit">Predict Survival</button>
+        </form>
+      </div>
+      
+      <div class="result-container" id="result" style="display: none;">
+        <div class="survival-outcome" id="survival-outcome"></div>
+        <div class="probability" id="probability"></div>
+      </div>
+    </div>
+    
+    <script>
+      document.getElementById("predict-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        
+        // Show loading state
+        const submitButton = e.target.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.textContent = "Predicting...";
+        
+        try {
+          const formData = {
+            pclass: document.getElementById("pclass").value,
+            sex: document.getElementById("sex").value,
+            age: document.getElementById("age").value,
+            sibsp: document.getElementById("sibsp").value,
+            parch: document.getElementById("parch").value,
+            fare: document.getElementById("fare").value,
+            embarked: document.getElementById("embarked").value
+          };
+          
+          const response = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData)
+          });
+          
+          const data = await response.json();
+          
+          if (data.error) {
+            document.getElementById("result").style.display = "block";
+            document.getElementById("result").innerHTML = 
+              `<div class="error">Error: ${data.error}</div>`;
+          } else {
+            const survived = data.survived;
+            const probability = (data.survival_probability * 100).toFixed(1);
+            
+            const outcomeElement = document.getElementById("survival-outcome");
+            outcomeElement.textContent = survived ? "Survived" : "Didn't Survive";
+            outcomeElement.className = survived ? "survival-outcome survived" : "survival-outcome not-survived";
+            
+            document.getElementById("probability").textContent = `Probability: ${probability}%`;
+            document.getElementById("result").style.display = "block";
+          }
+        } catch (error) {
+          document.getElementById("result").style.display = "block";
+          document.getElementById("result").innerHTML = 
+            `<div class="error">Error: ${error.message}</div>`;
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Predict Survival";
+        }
+      });
+    </script>
+  </body>
+</html>
